@@ -115,8 +115,8 @@ def fetch_1h(symbol: str, period: str = "180d") -> pd.DataFrame:
     return df.dropna(subset=["ema20", "ema50", "ema200", "rsi", "atr"])
 
 
-def fetch_1d(symbol: str) -> pd.DataFrame:
-    df = yf.Ticker(symbol).history(period="6mo", interval="1d")
+def fetch_1d(symbol: str, period: str = "6mo") -> pd.DataFrame:
+    df = yf.Ticker(symbol).history(period=period, interval="1d")
     if df.empty:
         return df
     df = df.rename(columns=str.title)

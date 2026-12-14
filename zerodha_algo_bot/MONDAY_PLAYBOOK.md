@@ -46,17 +46,24 @@
 - **3-day cooldown:** Stop-loss aana stock-ah 3 naal re-entry pannaadhu.
 - **Stale data block:** Today candle illainaa entry pannaadhu (old price-la
   buy panra bug fix).
-- **Brokerage:** 0.1% per side (delivery) P&L-la kazhichirukken.
+- **Costs (2026-12-14 update):** `trading_costs.py` - real Zerodha CNC delivery
+  charges: STT 0.1% buy + 0.1% sell, exchange + GST + stamp duty,
+  DP Rs.15.34 per sell, slippage 0.05%/side. Rs.5,000 position-ku **~Rs.25-30
+  round trip**. Ippo P&L-la ellame kazhichirukken (paper number-um honest).
 
 ---
 
-## 3. Risk math (why this can profit)
+## 3. Risk math (honest-a)
 
-- Risk = **Rs.150** per trade. Target = **Rs.375** (1:2.5 R:R).
-- Break-even win rate = 150 / (150+375) = **28.6%** (costs-kku munnadi).
-- 10 trades: 3 win (+1125) + 7 loss (-1050) = **+75**. Adhaan edge.
-- 5 loss aduthu aduthu vandhaalum account safe: max drawdown ~Rs.750
-  (10k-la 7.5%). Adhaan per-trade risk chinnadha vaithirukken.
+- Risk = **Rs.150** per trade, stop = 2 x ATR.
+- Cost = **~Rs.25-30 per round trip** (ellame serthu).
+- 35% win rate, avg win +200 / avg loss -100 => 10 trades: 3.5 x 200 - 6.5 x 100
+  = **+50**. Costs 10 x 27 = **-270**. Adhanaala **cost-ku appuram edge zero**.
+- 365-day backtest (15 stocks): Strategy C **-3,041** (realistic cost),
+  Strategy B **-1,311**. 116-stock breadth test: B **-1,230**.
+- **Mudivu:** ippo irukura rules-ku real-la edge illa. Paper trading-la continue
+  pannalaam (learning + data), aana **real money podaadhinga**. Strategy-ah
+  maathinaalum first 3 maasam paper-la validate pannunga.
 
 **Mukkiyam:** Win rate 30% mela irundha profit. 2:1 R:R-la 40% win rate
 kooda super profit. So **loss-ah accept pannunga** - stop-ah move pannaadheenga.

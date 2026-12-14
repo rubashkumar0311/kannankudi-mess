@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ["BOT_NO_FILE_LOG"] = "1"
 
 import live_paper_bot as bot  # noqa: E402
+import trading_costs as tc  # noqa: E402
 
 # Test trade log real file-ah thoda koodadhu
 TEST_TRADES = str(Path(__file__).resolve().parent / "_selftest_trades.csv")
@@ -137,7 +138,7 @@ state = bot.run_strategy_b(state, notifier, ["TEST.NS"], dry_run=False)
 capital_after = state["Strategy B"]["capital"]
 check(
     "P&L capital persists after stop-out",
-    abs(capital_after - (10_000.0 - 10.0 - 1.98)) < 0.05,
+    abs(capital_after - (10_000.0 + tc.net_pnl(100.0, 99.0, 10))) < 0.05,
     f"capital={capital_after}",
 )
 check("position closed", state["Strategy B"]["positions"] == [])
@@ -245,6 +246,20 @@ check(
     str(nxt),
 )
 bot.now_ist = _real_now
+
+# --- 10. realistic cost model (trading_costs.py) ----------------------------
+check("buy charges include STT + stamp", 1.15 < tc.buy_charges(1000.0) < 1.30,
+      str(round(tc.buy_charges(1000.0), 3)))
+check("sell charges include DP flat fee", tc.sell_charges(1000.0) > 16.0,
+      str(round(tc.sell_charges(1000.0), 2)))
+flat = tc.net_pnl(200.0, 200.0, 25)
+check("no-move trade loses only costs", -35.0 < flat < -15.0, str(flat))
+check("winner still positive after costs", tc.net_pnl(100.0, 110.0, 10) > 60.0,
+      str(tc.net_pnl(100.0, 110.0, 10)))
+check("net pnl always less than gross",
+      tc.net_pnl(100.0, 110.0, 10) < 100.0)
+check("bot P&L ippo cost model use aagudhu",
+      bot.net_pnl is tc.net_pnl)
 
 print(f"\nRESULT: {PASS} passed, {FAIL} failed")
 if os.path.exists(TEST_TRADES):

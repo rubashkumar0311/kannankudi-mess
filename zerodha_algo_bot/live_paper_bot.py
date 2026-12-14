@@ -44,13 +44,14 @@ import yfinance as yf
 
 from screener import screen_stocks, get_nifty_100_symbols, fetch_1h_data
 from telegram_notifier import TelegramNotifier
+from trading_costs import net_pnl
 
 # --------------------------------------------------------------------------- #
 # Configuration
 # --------------------------------------------------------------------------- #
 CAPITAL = 10_000.0          # per strategy
 RISK_PER_TRADE = 150.0      # per trade
-DELIVERY_PCT = 0.001        # 0.1% per side
+DELIVERY_PCT = 0.001        # legacy reference (ippo trading_costs.py use aagudhu)
 MAX_HOLD_DAYS = 15
 MAX_OPEN_PER_STRATEGY = 5   # diversification / capital safety
 MAX_NEW_PER_SCAN = 3        # avoid dumping all capital in one scan
@@ -473,9 +474,7 @@ def run_strategy_b(state: dict, notifier: TelegramNotifier,
 
         # Same-bar: STOP first
         if low <= trail_stop:
-            pnl = (trail_stop - pos["entry"]) * pos["shares"]
-            brokerage = DELIVERY_PCT * (pos["entry"] + trail_stop) * pos["shares"]
-            pnl = round(pnl - brokerage, 2)
+            pnl = net_pnl(pos["entry"], trail_stop, pos["shares"])
             strat_state["capital"] += pnl
             positions.remove(pos)
             if not dry_run:
@@ -499,9 +498,7 @@ def run_strategy_b(state: dict, notifier: TelegramNotifier,
             pos["last_date"] = bar_date
 
         if pos["hold_days"] >= MAX_HOLD_DAYS:
-            pnl = (close - pos["entry"]) * pos["shares"]
-            brokerage = DELIVERY_PCT * (pos["entry"] + close) * pos["shares"]
-            pnl = round(pnl - brokerage, 2)
+            pnl = net_pnl(pos["entry"], close, pos["shares"])
             strat_state["capital"] += pnl
             positions.remove(pos)
             if not dry_run:
@@ -652,9 +649,7 @@ def run_strategy_c(state: dict, notifier: TelegramNotifier,
 
         # Same-bar: STOP first
         if low <= pos["trailing_stop"]:
-            pnl = (pos["trailing_stop"] - pos["entry"]) * pos["shares"]
-            brokerage = DELIVERY_PCT * (pos["entry"] + pos["trailing_stop"]) * pos["shares"]
-            pnl = round(pnl - brokerage, 2)
+            pnl = net_pnl(pos["entry"], pos["trailing_stop"], pos["shares"])
             strat_state["capital"] += pnl
             positions.remove(pos)
             if not dry_run:
@@ -673,9 +668,7 @@ def run_strategy_c(state: dict, notifier: TelegramNotifier,
 
         # RSI exit (> 65)
         if rsi > 65.0:
-            pnl = (close - pos["entry"]) * pos["shares"]
-            brokerage = DELIVERY_PCT * (pos["entry"] + close) * pos["shares"]
-            pnl = round(pnl - brokerage, 2)
+            pnl = net_pnl(pos["entry"], close, pos["shares"])
             strat_state["capital"] += pnl
             positions.remove(pos)
             if not dry_run:
@@ -698,9 +691,7 @@ def run_strategy_c(state: dict, notifier: TelegramNotifier,
             pos["last_date"] = bar_date
 
         if pos["hold_days"] >= MAX_HOLD_DAYS:
-            pnl = (close - pos["entry"]) * pos["shares"]
-            brokerage = DELIVERY_PCT * (pos["entry"] + close) * pos["shares"]
-            pnl = round(pnl - brokerage, 2)
+            pnl = net_pnl(pos["entry"], close, pos["shares"])
             strat_state["capital"] += pnl
             positions.remove(pos)
             if not dry_run:

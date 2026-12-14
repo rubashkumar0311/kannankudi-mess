@@ -1,0 +1,69 @@
+# ==========================================================
+#  Workspace .gitignore  (F:\Rubash Projects)
+#  Rule: code + docs mattum track aagum. Secrets, models,
+#  logs, runtime state, virtualenv ellame exclude.
+# ==========================================================
+
+# ---------- Secrets ----------
+.env
+**/.env
+!.env.example
+**/.env.example
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+env/
+ENV/
+
+# ---------- Node / frontend ----------
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# ---------- Large local models / audio (rebuild pannalaam) ----------
+models/
+voice_samples/
+*.safetensors
+*.bin
+*.onnx
+*.wav
+*.mp3
+*.m4a
+*.flac
+
+# ---------- Logs / runtime state ----------
+logs/
+*.log
+*.pid
+shared_state.json
+heartbeat.json
+paper_positions.json
+paper_trades_log.csv
+evaluation_store.json
+inbox/
+outbox/
+
+# ---------- Caches / archives / installers ----------
+*.pkl
+*.nupkg
+*.zip
+*.7z
+.cache/
+archive/
+
+# ---------- OS / editor ----------
+Thumbs.db
+.DS_Store
+desktop.ini
+.vscode/
+.idea/
+*.lnk

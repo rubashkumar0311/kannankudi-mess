@@ -1,0 +1,22 @@
+# Ruby AI Assistant - Python 3.11+ (Windows)
+# Ella package-um free & open source.
+
+google-genai>=1.0.0        # Priority 1 & 2: Google Gemini (flash + flash-lite)
+openai>=1.40.0            # Priority 3 & 4: OpenRouter free + local Ollama
+python-dotenv>=1.0.0      # .env secrets load panna
+requests>=2.31.0
+
+playwright>=1.40.0        # Browser automation (Chrome/Chromium)
+pyautogui>=0.9.54         # Desktop mouse/keyboard/screenshot
+openpyxl>=3.1.2           # Excel (.xlsx) padikka
+xlrd>=2.0.1               # Old .xls padikka
+
+speechrecognition>=3.10   # Voice command (free Google STT)
+pyttsx3>=2.90             # Backup voice reply (Windows SAPI)
+pyaudio>=0.2.14           # Mic input / voice sample recording
+pocket-tts>=4.0.0         # Voice cloning (Kyutai, CPU, offline, free)
+soundfile>=0.12.1         # wav / flac padikka
+torch>=2.5.0              # pocket-tts backend (CPU build podhum)
+
+# Browser install (once):
+#   playwright install chromium

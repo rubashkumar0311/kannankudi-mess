@@ -1,0 +1,21 @@
+# Environment & Secrets
+.env
+*.env
+.env.local
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Logs & temporary files
+*.log
+logs/
+temp/
+downloads/
+
+# Browser & session data
+.playwright/

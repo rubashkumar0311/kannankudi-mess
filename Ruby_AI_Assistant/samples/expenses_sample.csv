@@ -1,0 +1,16 @@
+date,category,description,amount,payment_mode
+2026-11-02,Food,Morning tiffin - dosa,80,UPI
+2026-11-02,Transport,Office auto fare,120,Cash
+2026-11-03,Fuel,Bike petrol,450,Card
+2026-11-04,Groceries,Weekly vegetables,860,UPI
+2026-11-05,Snacks,Tea and biscuits,60,Cash
+2026-11-06,Rent,PG room rent,6500,Bank
+2026-11-07,Recharge,Mobile recharge,299,UPI
+2026-11-08,Food,Dinner biriyani,350,UPI
+2026-11-09,Health,Pharmacy tablets,240,Cash
+2026-11-10,Entertainment,OTT subscription,499,Card
+2026-11-11,Transport,Train ticket,340,UPI
+2026-11-12,Groceries,Monthly provisions,2450,UPI
+2026-11-13,Fuel,Bike petrol,420,Card
+2026-11-14,Food,Weekend hotel,720,UPI
+2026-11-15,Education,Python course,1299,Card

@@ -45,6 +45,7 @@ import yfinance as yf
 from screener import screen_stocks, get_nifty_100_symbols, fetch_1h_data
 from telegram_notifier import TelegramNotifier
 from trading_costs import net_pnl
+import risk_guard
 
 # --------------------------------------------------------------------------- #
 # Configuration
@@ -61,7 +62,8 @@ TZ = ZoneInfo(IST)
 
 # NSE trading holidays (YYYY-MM-DD). Freshness check already blocks trading on
 # stale data, this list just stops pointless scans on known market holidays.
-NSE_HOLIDAYS: set[str] = set()
+# Single source of truth: market_calendar.py (CEO agent-um ithaye use pannum).
+from market_calendar import HOLIDAYS as NSE_HOLIDAYS  # noqa: E402
 
 POSITIONS_FILE = "paper_positions.json"
 TRADES_FILE = "paper_trades_log.csv"
@@ -522,6 +524,16 @@ def run_strategy_b(state: dict, notifier: TelegramNotifier,
         log.info(f"{strategy_name}: NIFTY downtrend - new entries skip")
         available = 0.0
 
+    block = risk_guard.entry_block_reason(
+        strategy_name, len(positions), TRADES_FILE,
+        strategy_capital=float(strat_state["capital"]),
+    )
+    if block:
+        log.warning(f"{strategy_name}: entry BLOCKED - {block}")
+        risk_guard.log_decision("bot", "ENTRY_BLOCKED", block,
+                                {"strategy": strategy_name, "open": len(positions)})
+        available = 0.0
+
     entries = 0
     for symbol in selected_symbols:
         if entries >= MAX_NEW_PER_SCAN or len(positions) >= MAX_OPEN_PER_STRATEGY:
@@ -712,6 +724,16 @@ def run_strategy_c(state: dict, notifier: TelegramNotifier,
 
     if not market_regime_ok():
         log.info(f"{strategy_name}: NIFTY downtrend - new entries skip")
+        available = 0.0
+
+    block = risk_guard.entry_block_reason(
+        strategy_name, len(positions), TRADES_FILE,
+        strategy_capital=float(strat_state["capital"]),
+    )
+    if block:
+        log.warning(f"{strategy_name}: entry BLOCKED - {block}")
+        risk_guard.log_decision("bot", "ENTRY_BLOCKED", block,
+                                {"strategy": strategy_name, "open": len(positions)})
         available = 0.0
 
     entries = 0

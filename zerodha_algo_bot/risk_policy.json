@@ -1,0 +1,20 @@
+{
+  "mode": "paper",
+  "live_money_enabled": false,
+  "live_capital_ceiling": 0,
+  "kill_switch": false,
+  "max_risk_per_trade_pct": 1.5,
+  "max_daily_loss_pct": 6.0,
+  "max_open_positions_per_strategy": 5,
+  "max_new_entries_per_scan": 3,
+  "max_trades_per_day": 6,
+  "allowed_products": ["CNC"],
+  "allowed_sides": ["LONG"],
+  "forbidden": ["F&O", "options", "short", "leverage", "margin", "intraday_MIS"],
+  "daily_report_time": "15:15",
+  "require_ceo_approval_for_live": true,
+  "tournament": {
+    "min_trades_forward": 40,
+    "min_expectancy_vs_cost": 2.0
+  }
+}

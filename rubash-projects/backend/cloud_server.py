@@ -5,10 +5,9 @@ from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
-import psycopg2
-import psycopg2.extras
+import sqlite3
 
-app = FastAPI(title="Kannankudi Mess Cloud Billing (24x7)")
+app = FastAPI(title="Kannankudi Mess Cloud Billing (SQLite fallback)")
 
 app.add_middleware(
     CORSMiddleware,
@@ -18,75 +17,62 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-DATABASE_URL = os.environ.get("DATABASE_URL")
-
-def get_db():
-    if not DATABASE_URL:
-        raise HTTPException(status_code=500, detail="DATABASE_URL not configured.")
-    return psycopg2.connect(DATABASE_URL, cursor_factory=psycopg2.extras.RealDictCursor)
+DB_FILE = "restaurant_billing.db"
 
 def init_db():
-    if not DATABASE_URL:
-        return
-    try:
-        conn = get_db()
-        cursor = conn.cursor()
-        cursor.execute('''
-            CREATE TABLE IF NOT EXISTS menu_items (
-                id SERIAL PRIMARY KEY,
-                name TEXT NOT NULL,
-                category TEXT NOT NULL,
-                price REAL NOT NULL
-            )
-        ''')
-        cursor.execute('''
-            CREATE TABLE IF NOT EXISTS orders (
-                id SERIAL PRIMARY KEY,
-                customer_name TEXT,
-                order_type TEXT,
-                total_amount REAL,
-                edit_reason TEXT DEFAULT '',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        ''')
-        cursor.execute('''
-            CREATE TABLE IF NOT EXISTS order_items (
-                id SERIAL PRIMARY KEY,
-                order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
-                item_name TEXT,
-                quantity INTEGER,
-                price REAL
-            )
-        ''')
+    conn = sqlite3.connect(DB_FILE)
+    cursor = conn.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS menu_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            category TEXT NOT NULL,
+            price REAL NOT NULL
+        )
+    ''')
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            customer_name TEXT,
+            order_type TEXT,
+            total_amount REAL,
+            edit_reason TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS order_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            order_id INTEGER,
+            item_name TEXT,
+            quantity INTEGER,
+            price REAL,
+            FOREIGN KEY (order_id) REFERENCES orders (id)
+        )
+    ''')
+    conn.commit()
+    
+    cursor.execute("SELECT COUNT(*) FROM menu_items")
+    if cursor.fetchone()[0] == 0:
+        default_items = [
+            ("Idli (2 pcs)", "Morning", 30.0),
+            ("Vada (1 pc)", "Morning", 15.0),
+            ("Poori (2 pcs with Masala)", "Morning", 50.0),
+            ("Ven Pongal", "Morning", 60.0),
+            ("Extra Sambar", "Morning", 10.0),
+            ("Extra Chutney", "Morning", 10.0),
+            ("Meals (Rice + Sambar + Kozhambu + Rasam + Poriyal)", "Afternoon", 90.0),
+            ("Lunch Sambar Rice", "Afternoon", 60.0),
+            ("Kaarakozhambu Rice", "Afternoon", 70.0),
+            ("Extra Poriyal", "Afternoon", 20.0),
+            ("Buttermilk / Moor", "Afternoon", 15.0),
+            ("Parcel Packing Charge", "Other", 5.0)
+        ]
+        cursor.executemany("INSERT INTO menu_items (name, category, price) VALUES (?, ?, ?)", default_items)
         conn.commit()
-        
-        cursor.execute("SELECT COUNT(*) as cnt FROM menu_items")
-        row = cursor.fetchone()
-        if row and row['cnt'] == 0:
-            default_items = [
-                ("Idli (2 pcs)", "Morning", 30.0),
-                ("Vada (1 pc)", "Morning", 15.0),
-                ("Poori (2 pcs with Masala)", "Morning", 50.0),
-                ("Ven Pongal", "Morning", 60.0),
-                ("Extra Sambar", "Morning", 10.0),
-                ("Extra Chutney", "Morning", 10.0),
-                ("Meals (Rice + Sambar + Kozhambu + Rasam + Poriyal)", "Afternoon", 90.0),
-                ("Lunch Sambar Rice", "Afternoon", 60.0),
-                ("Kaarakozhambu Rice", "Afternoon", 70.0),
-                ("Extra Poriyal", "Afternoon", 20.0),
-                ("Buttermilk / Moor", "Afternoon", 15.0),
-                ("Parcel Packing Charge", "Other", 5.0)
-            ]
-            cursor.executemany("INSERT INTO menu_items (name, category, price) VALUES (%s, %s, %s)", default_items)
-            conn.commit()
-        cursor.close()
-        conn.close()
-    except Exception as e:
-        print(f"Cloud DB init error: {e}")
+    conn.close()
 
-@app.on_event("startup")
-def startup_event():
-    init_db()
+init_db()
 
 class CartItem(BaseModel):
     name: str
@@ -129,60 +115,57 @@ def read_root():
 
 @app.get("/api/menu")
 def get_menu():
-    conn = get_db()
+    conn = sqlite3.connect(DB_FILE)
+    conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM menu_items ORDER BY id")
+    cursor.execute("SELECT * FROM menu_items")
     rows = cursor.fetchall()
-    cursor.close()
     conn.close()
-    return rows
+    return [dict(row) for row in rows]
 
 @app.post("/api/orders")
 def create_order(order: OrderCreate):
-    conn = get_db()
+    conn = sqlite3.connect(DB_FILE)
     cursor = conn.cursor()
     cursor.execute(
-        "INSERT INTO orders (customer_name, order_type, total_amount) VALUES (%s, %s, %s) RETURNING id",
+        "INSERT INTO orders (customer_name, order_type, total_amount) VALUES (?, ?, ?)",
         (order.customer_name, order.order_type, order.total_amount)
     )
-    order_id = cursor.fetchone()['id']
+    order_id = cursor.lastrowid
     for item in order.items:
         cursor.execute(
-            "INSERT INTO order_items (order_id, item_name, quantity, price) VALUES (%s, %s, %s, %s)",
+            "INSERT INTO order_items (order_id, item_name, quantity, price) VALUES (?, ?, ?, ?)",
             (order_id, item.name, item.quantity, item.price)
         )
     conn.commit()
-    cursor.close()
     conn.close()
     return {"status": "success", "order_id": order_id, "message": "Cloud bill generated successfully!"}
 
 @app.put("/api/orders/{order_id}")
 def update_order(order_id: int, payload: OrderUpdate):
-    conn = get_db()
+    conn = sqlite3.connect(DB_FILE)
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM orders WHERE id = %s", (order_id,))
+    cursor.execute("SELECT * FROM orders WHERE id = ?", (order_id,))
     if not cursor.fetchone():
-        cursor.close()
         conn.close()
         raise HTTPException(status_code=404, detail="Bill not found")
     cursor.execute(
-        "UPDATE orders SET total_amount = %s, edit_reason = %s WHERE id = %s",
+        "UPDATE orders SET total_amount = ?, edit_reason = ? WHERE id = ?",
         (payload.total_amount, payload.reason, order_id)
     )
     conn.commit()
-    cursor.close()
     conn.close()
     return {"status": "success", "message": "Bill updated successfully on cloud"}
 
 @app.get("/api/reports/sales")
 def get_sales_report():
-    conn = get_db()
+    conn = sqlite3.connect(DB_FILE)
+    conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 50")
     orders = cursor.fetchall()
-    cursor.close()
     conn.close()
-    return orders
+    return [dict(r) for r in orders]
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8000))

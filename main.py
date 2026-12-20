@@ -1,7 +1,7 @@
 import os
 import uvicorn
 from fastapi import FastAPI, HTTPException, Depends, Header
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
@@ -11,7 +11,7 @@ import hmac
 import base64
 import secrets
 
-app = FastAPI(title="Kannankudi Mess Cloud Billing")
+app = FastAPI(title="Kannankudi Mess Global Cloud Billing")
 
 app.add_middleware(
     CORSMiddleware,
@@ -157,84 +157,96 @@ def read_root():
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kannankudi Mess - 60 Years Village Legacy</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Kannankudi Mess - Global Cloud Billing</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background: #fffbeb; color: #1f2937; margin: 0; padding: 16px; }
+        .max-w-7xl { max-width: 1200px; margin: 0 auto; }
+        header { background: #78350f; color: #fef3c7; padding: 20px; border-radius: 16px; display: flex; flex-direction: column; md-flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 4px solid #d97706; }
+        h1 { margin: 8px 0 4px 0; font-size: 24px; color: #fff; }
+        button { cursor: pointer; border: none; border-radius: 12px; padding: 10px 16px; font-weight: bold; transition: opacity 0.2s; }
+        button:hover { opacity: 0.9; }
+        .grid-main { display: grid; grid-template-columns: 1fr; gap: 24px; }
+        @media(min-width: 1024px) { .grid-main { grid-template-columns: 2fr 1fr; } }
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+        .menu-card { background: #fef3c7; border: 1px solid #fde68a; padding: 16px; border-radius: 12px; cursor: pointer; }
+        .menu-card:hover { background: #fde047; }
+        .card { background: #fff; border: 1px solid #fde68a; padding: 20px; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { padding: 10px; border-bottom: 1px solid #fef3c7; text-align: left; font-size: 14px; }
+        th { background: #fef3c7; color: #78350f; }
+        .hidden { display: none !important; }
+        input { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #d97706; border-radius: 8px; box-sizing: border-box; }
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+        .modal-content { background: #fff; padding: 24px; border-radius: 16px; max-width: 360px; width: 100%; }
+    </style>
 </head>
-<body class="bg-amber-50 text-gray-800 font-sans p-4">
-    <div class="max-w-7xl mx-auto">
-        <header class="bg-amber-900 text-amber-50 p-5 rounded-2xl shadow-xl flex flex-col md:flex-row justify-between items-center mb-6 border-b-4 border-amber-600">
+<body>
+    <div class="max-w-7xl">
+        <header>
             <div>
-                <span class="bg-amber-700 text-amber-200 text-xs px-3 py-1 rounded-full font-bold uppercase tracking-wider">Est. 60 Years • Village Style Home Food</span>
-                <h1 class="text-3xl font-extrabold mt-2 tracking-tight text-white">🌿 Kannankudi Mess (கண்ணங்குடி மெஸ்)</h1>
-                <p class="text-amber-200 text-sm mt-1">Aammi Kal Aracha Sambar, Homemade Spices & Pure Village Traditional Taste</p>
+                <span style="background:#b45309; color:#fef3c7; font-size:11px; padding:4px 12px; border-radius:9999px; font-weight:bold;">🌿 Global Cloud Sync Active</span>
+                <h1>Kannankudi Mess (கண்ணங்குடி மெஸ்)</h1>
+                <p style="margin:0; font-size:13px; color:#fde68a;">Anywhere Access • Real-time Cloud Sync & Reports</p>
             </div>
-            <div class="space-x-2 mt-4 md:mt-0 flex gap-2">
-                <button onclick="switchTab('billing')" id="btn-billing" class="px-5 py-2.5 rounded-xl font-bold bg-amber-600 text-white shadow">Billing Screen</button>
-                <button onclick="switchTab('reports')" id="btn-reports" class="px-5 py-2.5 rounded-xl font-bold bg-amber-950 text-amber-200 shadow">Sales & Reports</button>
-                <button onclick="openLogin()" class="px-4 py-2.5 rounded-xl font-bold bg-amber-800 text-amber-100 shadow">👤 Admin Login</button>
+            <div style="margin-top:12px; display:flex; gap:8px;">
+                <button onclick="switchTab('billing')" style="background:#d97706; color:#fff;">Billing</button>
+                <button onclick="switchTab('reports')" style="background:#451a03; color:#fef3c7;">Sales & Reports</button>
+                <button onclick="openLogin()" style="background:#92400e; color:#fff;">👤 Admin</button>
             </div>
         </header>
 
         <!-- BILLING TAB -->
-        <div id="view-billing" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 space-y-4">
-                <div class="bg-white p-4 rounded-2xl shadow-sm border border-amber-200 flex justify-between items-center">
-                    <h2 class="text-xl font-bold text-amber-900">Menu Items</h2>
-                    <span class="text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">Tap to Add</span>
-                </div>
-                <div id="menu-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="view-billing" class="grid-main">
+            <div class="card">
+                <h3 style="margin-top:0; color:#78350f;">Menu Items (Tap to Add)</h3>
+                <div id="menu-container" class="menu-grid"></div>
             </div>
-
-            <div class="bg-white p-5 rounded-2xl shadow-xl border border-amber-200 space-y-4 h-fit sticky top-4">
-                <h2 class="text-xl font-bold text-amber-900 border-b pb-2">🛒 Current Bill</h2>
-                <div id="cart-items" class="space-y-2 max-h-60 overflow-y-auto">
-                    <p class="text-gray-400 text-sm italic text-center py-4">Cart is empty</p>
+            <div class="card" style="height:fit-content;">
+                <h3 style="margin-top:0; color:#78350f;">🛒 Current Bill</h3>
+                <div id="cart-items" style="max-height:220px; overflow-y:auto; margin-bottom:12px;">
+                    <p style="color:#9ca3af; text-align:center; font-style:italic;">Cart is empty</p>
                 </div>
-                <div class="border-t pt-3 space-y-2">
-                    <div class="flex justify-between text-lg font-bold text-amber-900">
-                        <span>Total:</span>
-                        <span id="cart-total">₹0</span>
-                    </div>
+                <div style="border-top:2px solid #fef3c7; padding-top:10px; display:flex; justify-content:space-between; font-size:18px; font-weight:bold; color:#78350f; margin-bottom:12px;">
+                    <span>Total:</span>
+                    <span id="cart-total">₹0</span>
                 </div>
-                <button onclick="checkout()" class="w-full py-3 rounded-xl font-bold text-white shadow-lg bg-emerald-600 hover:bg-emerald-700 transition">
-                    🖨️ Complete Bill
-                </button>
+                <button onclick="checkout()" style="width:100%; background:#059669; color:#fff; font-size:16px;">🖨️ Complete & Sync Bill</button>
             </div>
         </div>
 
         <!-- REPORTS TAB -->
-        <div id="view-reports" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-amber-200 max-w-5xl mx-auto space-y-6">
-            <div class="flex justify-between items-center border-b pb-3">
-                <h2 class="text-2xl font-bold text-amber-900">📊 Recent Transactions</h2>
-                <button onclick="loadReports()" class="px-3 py-1.5 bg-amber-100 text-amber-800 rounded-lg text-sm font-bold">🔄 Refresh</button>
+        <div id="view-reports" class="card hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #fef3c7; padding-bottom:12px;">
+                <h3 style="margin:0; color:#78350f;">📊 Global Cloud Sales & Orders</h3>
+                <button onclick="loadReports()" style="background:#fef3c7; color:#78350f;">🔄 Refresh Data</button>
             </div>
-            <div class="overflow-x-auto rounded-xl border border-amber-200">
-                <table class="w-full text-left border-collapse">
+            <div style="overflow-x:auto;">
+                <table>
                     <thead>
-                        <tr class="bg-amber-100 text-amber-900 text-sm">
-                            <th class="p-3">Order ID</th>
-                            <th class="p-3">Customer</th>
-                            <th class="p-3">Type</th>
-                            <th class="p-3">Total</th>
-                            <th class="p-3">Reason / Edit</th>
-                            <th class="p-3">Time</th>
-                            <th class="p-3">Action</th>
+                        <tr>
+                            <th>ID</th>
+                            <th>Customer</th>
+                            <th>Type</th>
+                            <th>Total</th>
+                            <th>Edit Reason</th>
+                            <th>Time</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
-                    <tbody id="report-table-body" class="text-sm"></tbody>
+                    <tbody id="report-table-body"></tbody>
                 </table>
             </div>
         </div>
 
         <!-- LOGIN MODAL -->
-        <div id="login-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
-                <h2 class="text-xl font-bold text-amber-900">Admin Login</h2>
-                <input id="login-user" type="text" placeholder="Username (admin)" class="w-full px-3 py-2 border rounded-lg text-sm">
-                <input id="login-pass" type="password" placeholder="Password (admin123)" class="w-full px-3 py-2 border rounded-lg text-sm">
-                <div class="flex gap-2">
-                    <button onclick="doLogin()" class="flex-1 py-2 bg-amber-700 text-white rounded-lg font-bold text-sm">Login</button>
-                    <button onclick="closeLogin()" class="px-3 py-2 bg-gray-200 rounded-lg text-sm">Cancel</button>
+        <div id="login-modal" class="modal hidden">
+            <div class="modal-content">
+                <h3 style="margin-top:0; color:#78350f;">Admin Login</h3>
+                <input id="login-user" type="text" placeholder="Username (admin)" value="admin">
+                <input id="login-pass" type="password" placeholder="Password (admin123)">
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <button onclick="doLogin()" style="flex:1; background:#d97706; color:#fff;">Login</button>
+                    <button onclick="closeLogin()" style="background:#e5e7eb; color:#374151;">Cancel</button>
                 </div>
             </div>
         </div>
@@ -258,38 +270,34 @@ def read_root():
         function renderMenu() {
             const container = document.getElementById('menu-container');
             container.innerHTML = menuItems.map(m => `
-                <div onclick="addToCart('${m.name}', ${m.price})" class="bg-amber-50 hover:bg-amber-100 border border-amber-200 p-4 rounded-xl cursor-pointer transition shadow-sm">
-                    <div class="font-bold text-amber-950">${m.name}</div>
-                    <div class="text-amber-700 font-extrabold mt-1">₹${m.price}</div>
+                <div onclick="addToCart('${m.name}', ${m.price})" class="menu-card">
+                    <div style="font-weight:bold; color:#451a03;">${m.name}</div>
+                    <div style="color:#d97706; font-weight:800; margin-top:4px;">₹${m.price}</div>
                 </div>
             `).join('');
         }
 
         function addToCart(name, price) {
             const existing = cart.find(i => i.name === name);
-            if (existing) {
-                existing.quantity += 1;
-            } else {
-                cart.push({ name, quantity: 1, price });
-            }
+            if (existing) { existing.quantity += 1; } else { cart.push({ name, quantity: 1, price }); }
             renderCart();
         }
 
         function renderCart() {
             const container = document.getElementById('cart-items');
             if (cart.length === 0) {
-                container.innerHTML = '<p class="text-gray-400 text-sm italic text-center py-4">Cart is empty</p>';
+                container.innerHTML = '<p style="color:#9ca3af; text-align:center; font-style:italic;">Cart is empty</p>';
                 document.getElementById('cart-total').textContent = '₹0';
                 return;
             }
             let total = 0;
             container.innerHTML = cart.map((i, idx) => {
                 total += i.price * i.quantity;
-                return `<div class="flex justify-between items-center text-sm border-b pb-1">
+                return `<div style="display:flex; justify-content:space-between; align-items:center; font-size:14px; border-bottom:1px solid #fef3c7; padding-bottom:6px; margin-bottom:6px;">
                     <div><b>${i.name}</b> x ${i.quantity}</div>
-                    <div class="flex items-center gap-2">
-                        <span class="font-bold">₹${i.price * i.quantity}</span>
-                        <button onclick="cart.splice(${idx},1); renderCart()" class="text-red-500 font-bold px-1">✕</button>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span style="font-weight:bold;">₹${i.price * i.quantity}</span>
+                        <button onclick="cart.splice(${idx},1); renderCart()" style="background:none; color:#ef4444; padding:0; font-size:16px;">✕</button>
                     </div>
                 </div>`;
             }).join('');
@@ -297,21 +305,21 @@ def read_root():
         }
 
         async function checkout() {
-            if (cart.length === 0) { alert('Cart empty'); return; }
+            if (cart.length === 0) { alert('Cart is empty'); return; }
             let total = cart.reduce((s, i) => s + i.price * i.quantity, 0);
             try {
                 const res = await fetch('/api/orders', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ customer_name: 'Walk-in', order_type: 'Dining', items: cart, total_amount: total })
+                    body: JSON.stringify({ customer_name: 'Cloud User', order_type: 'Dining', items: cart, total_amount: total })
                 });
                 const data = await res.json();
                 if (data.status === 'success') {
-                    alert('Bill generated successfully! ID: #' + data.order_id);
+                    alert('Bill synced globally! Order ID: #' + data.order_id);
                     cart = [];
                     renderCart();
                 } else {
-                    alert('Error generating bill');
+                    alert('Sync error');
                 }
             } catch (e) {
                 alert('Connection error');
@@ -330,18 +338,18 @@ def read_root():
                 const orders = await res.json();
                 const tbody = document.getElementById('report-table-body');
                 if (orders.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-400">No orders yet.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#9ca3af;">No orders synced yet.</td></tr>';
                     return;
                 }
                 tbody.innerHTML = orders.map(o => `
-                    <tr class="border-b hover:bg-amber-50">
-                        <td class="p-3">#${o.id}</td>
-                        <td class="p-3">${o.customer_name}</td>
-                        <td class="p-3">${o.order_type}</td>
-                        <td class="p-3 font-bold">₹${o.total_amount}</td>
-                        <td class="p-3 text-xs text-gray-600">${o.edit_reason || '—'}</td>
-                        <td class="p-3 text-xs text-gray-500">${o.created_at}</td>
-                        <td class="p-3"><button onclick="editOrder(${o.id}, ${o.total_amount})" class="px-2.5 py-1 bg-amber-700 text-white rounded-lg text-xs font-bold">✏️ Edit</button></td>
+                    <tr>
+                        <td>#${o.id}</td>
+                        <td>${o.customer_name}</td>
+                        <td>${o.order_type}</td>
+                        <td style="font-weight:bold;">₹${o.total_amount}</td>
+                        <td style="font-size:12px; color:#4b5563;">${o.edit_reason || '—'}</td>
+                        <td style="font-size:12px; color:#6b7280;">${o.created_at}</td>
+                        <td><button onclick="editOrder(${o.id}, ${o.total_amount})" style="background:#78350f; color:#fff; padding:6px 10px; font-size:12px;">Edit</button></td>
                     </tr>
                 `).join('');
             } catch (e) {
@@ -350,10 +358,10 @@ def read_root():
         }
 
         async function editOrder(id, currentTotal) {
-            if (!authToken) { alert('Admin login thevai! Please login first.'); openLogin(); return; }
+            if (!authToken) { alert('Admin login required!'); openLogin(); return; }
             const newAmt = prompt('Correct total amount (₹):', currentTotal);
             if (newAmt === null) return;
-            const reason = prompt('Enna reason-ku amount change panringa?', 'Correction');
+            const reason = prompt('Reason for editing amount?', 'Correction');
             if (!reason) return;
             try {
                 const res = await fetch('/api/orders/' + id, {
@@ -363,7 +371,7 @@ def read_root():
                 });
                 const data = await res.json();
                 if (data.status === 'success') {
-                    alert('Updated successfully!');
+                    alert('Updated globally!');
                     loadReports();
                 } else {
                     alert(data.message || 'Update failed');
@@ -389,7 +397,7 @@ def read_root():
                 if (data.status === 'success') {
                     authToken = data.token;
                     localStorage.setItem('km_token', authToken);
-                    alert('Admin Login Successful!');
+                    alert('Admin Logged In Successfully!');
                     closeLogin();
                 } else {
                     alert(data.detail || 'Login failed');
@@ -447,7 +455,7 @@ def create_order(order: OrderCreate):
         )
     conn.commit()
     conn.close()
-    return {"status": "success", "order_id": order_id, "message": "Cloud bill generated securely!"}
+    return {"status": "success", "order_id": order_id, "message": "Cloud bill synced!"}
 
 @app.put("/api/orders/{order_id}")
 def update_order(order_id: int, payload: OrderUpdate, admin: str = Depends(verify_admin)):
@@ -463,7 +471,7 @@ def update_order(order_id: int, payload: OrderUpdate, admin: str = Depends(verif
     )
     conn.commit()
     conn.close()
-    return {"status": "success", "message": "Bill updated securely by admin"}
+    return {"status": "success", "message": "Global bill updated securely"}
 
 @app.get("/api/reports/sales")
 def get_sales_report():

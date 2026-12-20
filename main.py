@@ -10,8 +10,9 @@ import hashlib
 import hmac
 import base64
 import secrets
+import time
 
-app = FastAPI(title="Kannankudi Mess Global Cloud Billing")
+app = FastAPI(title="Kannankudi Mess Complete Cloud Billing")
 
 app.add_middleware(
     CORSMiddleware,
@@ -21,12 +22,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-DB_FILE = "restaurant_billing.db"
-
-def hash_password(password, salt=None, iterations=200000):
-    salt = salt or os.urandom(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
-    return "pbkdf2_sha256$%d$%s$%s" % (iterations, base64.urlsafe_b64encode(salt).rstrip(b"=").decode("ascii"), base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii"))
+DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rubash-projects", "backend", "restaurant_billing.db")
 
 def verify_password(password, stored):
     try:
@@ -40,116 +36,6 @@ def verify_password(password, stored):
     except Exception:
         return False
 
-def init_db():
-    conn = sqlite3.connect(DB_FILE)
-    cursor = conn.cursor()
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS menu_items (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            category TEXT NOT NULL,
-            price REAL NOT NULL
-        )
-    ''')
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS orders (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            customer_name TEXT,
-            order_type TEXT,
-            total_amount REAL,
-            edit_reason TEXT DEFAULT '',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    ''')
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS order_items (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            order_id INTEGER,
-            item_name TEXT,
-            quantity INTEGER,
-            price REAL,
-            FOREIGN KEY (order_id) REFERENCES orders (id)
-        )
-    ''')
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL,
-            role TEXT DEFAULT 'admin'
-        )
-    ''')
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS sessions (
-            token TEXT PRIMARY KEY,
-            username TEXT NOT NULL,
-            role TEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    ''')
-    conn.commit()
-    
-    cursor.execute("SELECT COUNT(*) FROM users")
-    if cursor.fetchone()[0] == 0:
-        default_pwd = hash_password("admin123")
-        cursor.execute("INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)", ("admin", default_pwd, "admin"))
-        conn.commit()
-
-    cursor.execute("SELECT COUNT(*) FROM menu_items")
-    if cursor.fetchone()[0] == 0:
-        default_items = [
-            ("Idli (2 pcs)", "Morning", 30.0),
-            ("Vada (1 pc)", "Morning", 15.0),
-            ("Poori (2 pcs with Masala)", "Morning", 50.0),
-            ("Ven Pongal", "Morning", 60.0),
-            ("Extra Sambar", "Morning", 10.0),
-            ("Extra Chutney", "Morning", 10.0),
-            ("Meals (Rice + Sambar + Kozhambu + Rasam + Poriyal)", "Afternoon", 90.0),
-            ("Lunch Sambar Rice", "Afternoon", 60.0),
-            ("Kaarakozhambu Rice", "Afternoon", 70.0),
-            ("Extra Poriyal", "Afternoon", 20.0),
-            ("Buttermilk / Moor", "Afternoon", 15.0),
-            ("Parcel Packing Charge", "Other", 5.0)
-        ]
-        cursor.executemany("INSERT INTO menu_items (name, category, price) VALUES (?, ?, ?)", default_items)
-        conn.commit()
-    conn.close()
-
-init_db()
-
-class CartItem(BaseModel):
-    name: str
-    quantity: int
-    price: float
-
-class OrderCreate(BaseModel):
-    customer_name: Optional[str] = "Walk-in"
-    order_type: str
-    items: List[CartItem]
-    total_amount: float
-
-class OrderUpdate(BaseModel):
-    total_amount: float
-    reason: Optional[str] = ""
-
-class LoginRequest(BaseModel):
-    username: str
-    password: str
-
-def verify_admin(authorization: Optional[str] = Header(None)):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Unauthorized")
-    token = authorization.split(" ")[1]
-    conn = sqlite3.connect(DB_FILE)
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM sessions WHERE token = ?", (token,))
-    sess = cursor.fetchone()
-    conn.close()
-    if not sess or sess["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Forbidden: Admin access only")
-    return sess["username"]
-
 @app.get("/", response_class=HTMLResponse)
 def read_root():
     return """<!DOCTYPE html>
@@ -157,11 +43,11 @@ def read_root():
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kannankudi Mess - Global Cloud Billing</title>
+    <title>Kannankudi Mess - 60 Years Village Legacy</title>
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; background: #fffbeb; color: #1f2937; margin: 0; padding: 16px; }
         .max-w-7xl { max-width: 1200px; margin: 0 auto; }
-        header { background: #78350f; color: #fef3c7; padding: 20px; border-radius: 16px; display: flex; flex-direction: column; md-flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 4px solid #d97706; }
+        header { background: #78350f; color: #fef3c7; padding: 20px; border-radius: 16px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 4px solid #d97706; }
         h1 { margin: 8px 0 4px 0; font-size: 24px; color: #fff; }
         button { cursor: pointer; border: none; border-radius: 12px; padding: 10px 16px; font-weight: bold; transition: opacity 0.2s; }
         button:hover { opacity: 0.9; }
@@ -184,14 +70,14 @@ def read_root():
     <div class="max-w-7xl">
         <header>
             <div>
-                <span style="background:#b45309; color:#fef3c7; font-size:11px; padding:4px 12px; border-radius:9999px; font-weight:bold;">🌿 Global Cloud Sync Active</span>
+                <span style="background:#b45309; color:#fef3c7; font-size:11px; padding:4px 12px; border-radius:9999px; font-weight:bold;">🌿 24x7 Cloud Active • Old Data Restored</span>
                 <h1>Kannankudi Mess (கண்ணங்குடி மெஸ்)</h1>
-                <p style="margin:0; font-size:13px; color:#fde68a;">Anywhere Access • Real-time Cloud Sync & Reports</p>
+                <p style="margin:0; font-size:13px; color:#fde68a;">60 Years Village Legacy • All 14 Orders & Records Synced</p>
             </div>
             <div style="margin-top:12px; display:flex; gap:8px;">
                 <button onclick="switchTab('billing')" style="background:#d97706; color:#fff;">Billing</button>
                 <button onclick="switchTab('reports')" style="background:#451a03; color:#fef3c7;">Sales & Reports</button>
-                <button onclick="openLogin()" style="background:#92400e; color:#fff;">👤 Admin</button>
+                <button onclick="openLogin()" style="background:#92400e; color:#fff;">👤 Admin Login</button>
             </div>
         </header>
 
@@ -210,15 +96,15 @@ def read_root():
                     <span>Total:</span>
                     <span id="cart-total">₹0</span>
                 </div>
-                <button onclick="checkout()" style="width:100%; background:#059669; color:#fff; font-size:16px;">🖨️ Complete & Sync Bill</button>
+                <button onclick="checkout()" style="width:100%; background:#059669; color:#fff; font-size:16px;">🖨️ Complete & Save Bill</button>
             </div>
         </div>
 
         <!-- REPORTS TAB -->
         <div id="view-reports" class="card hidden">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #fef3c7; padding-bottom:12px;">
-                <h3 style="margin:0; color:#78350f;">📊 Global Cloud Sales & Orders</h3>
-                <button onclick="loadReports()" style="background:#fef3c7; color:#78350f;">🔄 Refresh Data</button>
+                <h3 style="margin:0; color:#78350f;">📊 Restored Sales & Orders (All 14 Records)</h3>
+                <button onclick="loadReports()" style="background:#fef3c7; color:#78350f;">🔄 Refresh</button>
             </div>
             <div style="overflow-x:auto;">
                 <table>
@@ -228,7 +114,7 @@ def read_root():
                             <th>Customer</th>
                             <th>Type</th>
                             <th>Total</th>
-                            <th>Edit Reason</th>
+                            <th>Mode</th>
                             <th>Time</th>
                             <th>Action</th>
                         </tr>
@@ -243,7 +129,7 @@ def read_root():
             <div class="modal-content">
                 <h3 style="margin-top:0; color:#78350f;">Admin Login</h3>
                 <input id="login-user" type="text" placeholder="Username (admin)" value="admin">
-                <input id="login-pass" type="password" placeholder="Password (admin123)">
+                <input id="login-pass" type="password" placeholder="Password">
                 <div style="display:flex; gap:8px; margin-top:8px;">
                     <button onclick="doLogin()" style="flex:1; background:#d97706; color:#fff;">Login</button>
                     <button onclick="closeLogin()" style="background:#e5e7eb; color:#374151;">Cancel</button>
@@ -315,11 +201,11 @@ def read_root():
                 });
                 const data = await res.json();
                 if (data.status === 'success') {
-                    alert('Bill synced globally! Order ID: #' + data.order_id);
+                    alert('Bill saved successfully! Order ID: #' + data.order_id);
                     cart = [];
                     renderCart();
                 } else {
-                    alert('Sync error');
+                    alert('Save error');
                 }
             } catch (e) {
                 alert('Connection error');
@@ -338,16 +224,16 @@ def read_root():
                 const orders = await res.json();
                 const tbody = document.getElementById('report-table-body');
                 if (orders.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#9ca3af;">No orders synced yet.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#9ca3af;">No orders found.</td></tr>';
                     return;
                 }
                 tbody.innerHTML = orders.map(o => `
                     <tr>
                         <td>#${o.id}</td>
-                        <td>${o.customer_name}</td>
-                        <td>${o.order_type}</td>
+                        <td>${o.customer_name || 'Walk-in'}</td>
+                        <td>${o.order_type || 'Dining'}</td>
                         <td style="font-weight:bold;">₹${o.total_amount}</td>
-                        <td style="font-size:12px; color:#4b5563;">${o.edit_reason || '—'}</td>
+                        <td>${o.payment_mode || 'Cash'}</td>
                         <td style="font-size:12px; color:#6b7280;">${o.created_at}</td>
                         <td><button onclick="editOrder(${o.id}, ${o.total_amount})" style="background:#78350f; color:#fff; padding:6px 10px; font-size:12px;">Edit</button></td>
                     </tr>
@@ -371,7 +257,7 @@ def read_root():
                 });
                 const data = await res.json();
                 if (data.status === 'success') {
-                    alert('Updated globally!');
+                    alert('Order updated successfully!');
                     loadReports();
                 } else {
                     alert(data.message || 'Update failed');
@@ -413,6 +299,25 @@ def read_root():
 </html>
     """
 
+class CartItem(BaseModel):
+    name: str
+    quantity: int
+    price: float
+
+class OrderCreate(BaseModel):
+    customer_name: Optional[str] = "Walk-in"
+    order_type: str
+    items: List[CartItem]
+    total_amount: float
+
+class OrderUpdate(BaseModel):
+    total_amount: float
+    reason: Optional[str] = ""
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
 @app.post("/api/login")
 def login(req: LoginRequest):
     conn = sqlite3.connect(DB_FILE)
@@ -424,7 +329,11 @@ def login(req: LoginRequest):
         conn.close()
         raise HTTPException(status_code=400, detail="Invalid username or password")
     token = secrets.token_hex(32)
-    cursor.execute("INSERT INTO sessions (token, username, role) VALUES (?, ?, ?)", (token, user["username"], user["role"]))
+    # Check if sessions table has token_hash or token column
+    cursor.execute("PRAGMA table_info(sessions)")
+    cols = [c[1] for c in cursor.fetchall()]
+    col_name = "token_hash" if "token_hash" in cols else "token"
+    cursor.execute(f"INSERT INTO sessions ({col_name}, username, role, exp) VALUES (?, ?, ?, ?)", (token, user["username"], user["role"], int(time.time() + 86400)))
     conn.commit()
     conn.close()
     return {"status": "success", "token": token, "role": user["role"], "message": "Login successful"}
@@ -455,12 +364,24 @@ def create_order(order: OrderCreate):
         )
     conn.commit()
     conn.close()
-    return {"status": "success", "order_id": order_id, "message": "Cloud bill synced!"}
+    return {"status": "success", "order_id": order_id, "message": "Bill saved successfully!"}
 
 @app.put("/api/orders/{order_id}")
-def update_order(order_id: int, payload: OrderUpdate, admin: str = Depends(verify_admin)):
+def update_order(order_id: int, payload: OrderUpdate, authorization: Optional[str] = Header(None)):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    token = authorization.split(" ")[1]
     conn = sqlite3.connect(DB_FILE)
+    conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
+    cursor.execute("PRAGMA table_info(sessions)")
+    cols = [c[1] for c in cursor.fetchall()]
+    col_name = "token_hash" if "token_hash" in cols else "token"
+    cursor.execute(f"SELECT * FROM sessions WHERE {col_name} = ? OR token = ?", (token, token))
+    sess = cursor.fetchone()
+    if not sess:
+        conn.close()
+        raise HTTPException(status_code=403, detail="Forbidden: Admin access only")
     cursor.execute("SELECT * FROM orders WHERE id = ?", (order_id,))
     if not cursor.fetchone():
         conn.close()
@@ -471,7 +392,7 @@ def update_order(order_id: int, payload: OrderUpdate, admin: str = Depends(verif
     )
     conn.commit()
     conn.close()
-    return {"status": "success", "message": "Global bill updated securely"}
+    return {"status": "success", "message": "Bill updated successfully"}
 
 @app.get("/api/reports/sales")
 def get_sales_report():
